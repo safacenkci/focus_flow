@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 // import 'package:lottie/lottie.dart'; // Uncomment when adding confetti.json
 import 'package:gap/gap.dart';
 // import 'package:flutter_heatmap_calendar/flutter_heatmap_calendar.dart';
@@ -12,6 +13,7 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/gamification_service.dart';
 import '../../../../core/services/timer_service.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/services/audio_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../bloc/timer_bloc.dart';
 import '../widgets/breathing_timer.dart';
@@ -43,6 +45,13 @@ class _TimerPageViewState extends State<TimerPageView>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   bool _showSuccessAnimation = false;
   late AnimationController _backgroundController;
+  
+  // Landscape gesture controls
+  final ScreenBrightness _screenBrightness = ScreenBrightness();
+  double _currentBrightness = 0.5;
+  double _currentVolume = 0.5;
+  bool _showBrightnessOverlay = false;
+  bool _showVolumeOverlay = false;
 
   @override
   void initState() {
@@ -55,6 +64,26 @@ class _TimerPageViewState extends State<TimerPageView>
       duration: const Duration(seconds: 20),
       vsync: this,
     )..repeat();
+    
+    // Initialize brightness
+    _initBrightness();
+  }
+  
+  Future<void> _initBrightness() async {
+    try {
+      _currentBrightness = await _screenBrightness.current;
+    } catch (e) {
+      // Ignore, use default 0.5
+      _currentBrightness = 0.5;
+    }
+    
+    // Initialize volume from AudioService
+    try {
+      final audioService = sl<AudioService>();
+      _currentVolume = audioService.volume;
+    } catch (e) {
+      _currentVolume = 0.5;
+    }
   }
 
   @override
@@ -124,81 +153,396 @@ class _TimerPageViewState extends State<TimerPageView>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlocConsumer<TimerBloc, TimerState>(
-        listener: (context, state) {
-          if (state.status == TimerStatus.completed) {
-            _showSuccessDialog(context, state.isWorkTime);
-          }
-        },
-        builder: (context, state) {
-          return Stack(
-            children: [
-              // Animated Background
-              _AnimatedBackground(controller: _backgroundController),
+    return BlocConsumer<TimerBloc, TimerState>(
+      listener: (context, state) {
+        if (state.status == TimerStatus.completed) {
+          _showSuccessDialog(context, state.isWorkTime);
+        }
+      },
+      builder: (context, state) {
+        return OrientationBuilder(
+          builder: (context, orientation) {
+            final isLandscape = orientation == Orientation.landscape;
+            
+            // Zen Mode: Hide system UI in landscape
+            if (isLandscape) {
+              SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+            } else {
+              SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+            }
+            
+            return Scaffold(
+              body: Stack(
+                children: [
+                  // Animated Background
+                  _AnimatedBackground(controller: _backgroundController),
+                  
+                  // Main Content
+                  SafeArea(
+                    child: isLandscape
+                        ? _buildZenMode(context, state)
+                        : _buildPortraitMode(context, state),
+                  ),
+                  
+                  // Success Animation Overlay
+                  if (_showSuccessAnimation)
+                    _SuccessAnimationOverlay(isWorkTime: state.isWorkTime),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Portrait Mode - No Scroll, Fit Screen
+  Widget _buildPortraitMode(BuildContext context, TimerState state) {
+    return Column(
+      children: [
+        // App Bar
+        _buildAppBar(context),
+        
+        // Main Timer Section - Fits screen without scroll
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Calculate available space and scale elements
+              final availableHeight = constraints.maxHeight;
+              final isCompact = availableHeight < 600;
               
-              // Main Content
-              SafeArea(
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // App Bar
-                    _buildAppBar(context),
+                    // Gamification Card - Flexible
+                    Flexible(
+                      flex: isCompact ? 1 : 2,
+                      child: _buildGamificationCard(context, isCompact: isCompact),
+                    ),
                     
-                    // Main Timer Section
-                    Expanded(
+                    const Gap(8),
+                    
+                    // Activity Heatmap - Flexible
+                    Flexible(
+                      flex: isCompact ? 1 : 2,
+                      child: _buildHeatmapCard(context, isCompact: isCompact),
+                    ),
+                    
+                    const Gap(8),
+                    
+                    // Work/Break Toggle
+                    _buildTypeToggle(context, state),
+                    
+                    const Gap(12),
+                    
+                    // Breathing Timer with Tap-to-Toggle - Main focus
+                    Flexible(
+                      flex: isCompact ? 3 : 4,
                       child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Gamification Card
-                              _buildGamificationCard(context),
-                              
-                              const Gap(20),
-                              
-                              // Activity Heatmap
-                              _buildHeatmapCard(context),
-                              
-                              const Gap(20),
-                              
-                              // Work/Break Toggle
-                              _buildTypeToggle(context, state),
-                              
-                              const Gap(40),
-                              
-                              // Breathing Timer
-                              BreathingTimer(
-                                progress: state.progress.clamp(0.0, 1.0),
-                                timeString: state.timerString,
-                                statusText: _getStatusText(state.status),
-                                isWorkTime: state.isWorkTime,
-                              ),
-                              
-                              const Gap(60),
-                              
-                              // Control Buttons
-                              _buildControls(context, state),
-                              
-                              const Gap(30),
-                              
-                              // Session Count
-                              _buildSessionCount(state),
-                            ],
-                          ),
+                        child: BreathingTimer(
+                          progress: state.progress.clamp(0.0, 1.0),
+                          timeString: state.timerString,
+                          statusText: _getStatusText(state.status),
+                          isWorkTime: state.isWorkTime,
+                          size: isCompact ? 200 : 280,
+                          onTap: () {
+                            _triggerHaptic();
+                            if (state.status == TimerStatus.running) {
+                              context.read<TimerBloc>().add(TimerPaused());
+                            } else if (state.status == TimerStatus.paused ||
+                                       state.status == TimerStatus.initial ||
+                                       state.status == TimerStatus.completed) {
+                              context.read<TimerBloc>().add(TimerStarted());
+                            }
+                          },
                         ),
                       ),
                     ),
+                    
+                    const Gap(12),
+                    
+                    // Minimal Reset Button
+                    _buildMinimalResetButton(context),
+                    
+                    const Gap(8),
+                    
+                    // Session Count - Flexible
+                    Flexible(
+                      flex: 1,
+                      child: _buildSessionCount(state, isCompact: isCompact),
+                    ),
                   ],
                 ),
-              ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Landscape Mode - Zen Mode with Netflix-style Gestures
+  Widget _buildZenMode(BuildContext context, TimerState state) {
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+    final gestureZoneWidth = screenWidth * 0.2; // 20% of screen width for gesture zones
+    
+    return Stack(
+      children: [
+        // Huge Timer Text (Zen Mode) - Centered
+        Center(
+          child: BreathingTimer(
+            progress: state.progress.clamp(0.0, 1.0),
+            timeString: state.timerString,
+            statusText: _getStatusText(state.status),
+            isWorkTime: state.isWorkTime,
+            size: screenHeight * 0.6, // Scale up for landscape
+            onTap: () {
+              _triggerHaptic();
+              if (state.status == TimerStatus.running) {
+                context.read<TimerBloc>().add(TimerPaused());
+              } else if (state.status == TimerStatus.paused ||
+                         state.status == TimerStatus.initial ||
+                         state.status == TimerStatus.completed) {
+                context.read<TimerBloc>().add(TimerStarted());
+              }
+            },
+          ),
+        ),
+        
+        // Left Gesture Zone - Brightness Control
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: gestureZoneWidth,
+          child: GestureDetector(
+            onVerticalDragStart: (_) {
+              setState(() {
+                _showBrightnessOverlay = true;
+              });
+            },
+            onVerticalDragUpdate: (details) async {
+              final delta = -details.delta.dy / screenHeight; // Invert: drag up = brighter
+              _currentBrightness = (_currentBrightness + delta).clamp(0.0, 1.0);
               
-              // Success Animation Overlay
-              if (_showSuccessAnimation)
-                _SuccessAnimationOverlay(isWorkTime: state.isWorkTime),
-            ],
-          );
-        },
+              try {
+                await _screenBrightness.setScreenBrightness(_currentBrightness);
+              } catch (e) {
+                // Ignore
+              }
+              
+              setState(() {});
+            },
+            onVerticalDragEnd: (_) {
+              // Hide overlay after delay
+              Future.delayed(const Duration(milliseconds: 2000), () {
+                if (mounted) {
+                  setState(() {
+                    _showBrightnessOverlay = false;
+                  });
+                }
+              });
+            },
+            child: Container(
+              color: Colors.transparent,
+            ),
+          ),
+        ),
+        
+        // Right Gesture Zone - Volume Control
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: gestureZoneWidth,
+          child: GestureDetector(
+            onVerticalDragStart: (_) {
+              setState(() {
+                _showVolumeOverlay = true;
+              });
+            },
+            onVerticalDragUpdate: (details) async {
+              final delta = -details.delta.dy / screenHeight; // Invert: drag up = louder
+              _currentVolume = (_currentVolume + delta).clamp(0.0, 1.0);
+              
+              final audioService = sl<AudioService>();
+              await audioService.setVolume(_currentVolume);
+              
+              setState(() {});
+            },
+            onVerticalDragEnd: (_) {
+              // Hide overlay after delay
+              Future.delayed(const Duration(milliseconds: 2000), () {
+                if (mounted) {
+                  setState(() {
+                    _showVolumeOverlay = false;
+                  });
+                }
+              });
+            },
+            child: Container(
+              color: Colors.transparent,
+            ),
+          ),
+        ),
+        
+        // Brightness Overlay (Always in Stack, visibility controlled)
+        if (_showBrightnessOverlay)
+          _buildBrightnessOverlay(),
+        
+        // Volume Overlay (Always in Stack, visibility controlled)
+        if (_showVolumeOverlay)
+          _buildVolumeOverlay(),
+      ],
+    );
+  }
+  
+  // Brightness Overlay (Left side)
+  Widget _buildBrightnessOverlay() {
+    return Positioned(
+      left: 24,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: AnimatedOpacity(
+          opacity: _showBrightnessOverlay ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.85),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _currentBrightness > 0.5 
+                      ? Icons.brightness_high_rounded 
+                      : Icons.brightness_low_rounded,
+                  color: Colors.white,
+                  size: 36,
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: 6,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          height: 140 * _currentBrightness,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${(_currentBrightness * 100).toInt()}%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  
+  // Volume Overlay (Right side)
+  Widget _buildVolumeOverlay() {
+    return Positioned(
+      right: 24,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: AnimatedOpacity(
+          opacity: _showVolumeOverlay ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.85),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _currentVolume > 0.5 
+                      ? Icons.volume_up_rounded 
+                      : _currentVolume > 0.0
+                          ? Icons.volume_down_rounded
+                          : Icons.volume_off_rounded,
+                  color: Colors.white,
+                  size: 36,
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: 6,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          height: 140 * _currentVolume,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${(_currentVolume * 100).toInt()}%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -327,143 +671,52 @@ class _TimerPageViewState extends State<TimerPageView>
     );
   }
 
-  Widget _buildControls(BuildContext context, TimerState state) {
-    if (state.status == TimerStatus.initial || 
-        state.status == TimerStatus.completed) {
-      return _buildStartButton(context);
-    } else {
-      return _buildPauseResumeButtons(context, state);
-    }
-  }
-
-  Widget _buildStartButton(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: AppTheme.neonMintGradient,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppTheme.neonMintGlow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            _triggerHaptic();
-            context.read<TimerBloc>().add(TimerStarted());
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 20),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.play_arrow_rounded, size: 28),
-                const Gap(12),
-                Text(
-                  'BAŞLAT',
-                  style: AppTheme.textTheme.titleLarge?.copyWith(
-                    color: AppTheme.backgroundDark,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+  // Minimal Reset Button (only button remaining)
+  Widget _buildMinimalResetButton(BuildContext context, {bool isTiny = false}) {
+    return Opacity(
+      opacity: 0.5, // Subtle, doesn't compete for attention
+      child: TextButton(
+        onPressed: () {
+          _triggerHaptic();
+          context.read<TimerBloc>().add(TimerReset());
+        },
+        style: TextButton.styleFrom(
+          padding: isTiny 
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.refresh_rounded,
+              size: isTiny ? 16 : 20,
+              color: AppTheme.textSecondary,
             ),
-          ),
+            if (!isTiny) ...[
+              const Gap(6),
+              Text(
+                'Sıfırla',
+                style: AppTheme.textTheme.labelMedium?.copyWith(
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     ).animate()
-      .fadeIn(duration: 600.ms, delay: 200.ms)
-      .scale(begin: const Offset(0.9, 0.9), duration: 600.ms, delay: 200.ms);
+      .fadeIn(duration: 400.ms, delay: 300.ms);
   }
 
-  Widget _buildPauseResumeButtons(BuildContext context, TimerState state) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Pause/Resume Button
-        Container(
-          decoration: BoxDecoration(
-            gradient: state.status == TimerStatus.running
-                ? AppTheme.neonMintGradient
-                : AppTheme.electricPurpleGradient,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: state.status == TimerStatus.running
-                ? AppTheme.neonMintGlow
-                : AppTheme.electricPurpleGlow,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                _triggerHaptic();
-                if (state.status == TimerStatus.running) {
-                  context.read<TimerBloc>().add(TimerPaused());
-                } else {
-                  context.read<TimerBloc>().add(TimerStarted());
-                }
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      state.status == TimerStatus.running
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 24,
-                      color: AppTheme.backgroundDark,
-                    ),
-                    const Gap(10),
-                    Text(
-                      state.status == TimerStatus.running ? 'DURAKLAT' : 'DEVAM ET',
-                      style: AppTheme.textTheme.titleMedium?.copyWith(
-                        color: AppTheme.backgroundDark,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        
-        const Gap(16),
-        
-        // Reset Button
-        Container(
-          decoration: AppTheme.glassmorphismDecoration,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                _triggerHaptic();
-                context.read<TimerBloc>().add(TimerReset());
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                child: Text(
-                  'SIFIRLA',
-                  style: AppTheme.textTheme.labelLarge?.copyWith(
-                    color: AppTheme.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ).animate()
-      .fadeIn(duration: 500.ms)
-      .slideY(begin: 0.2, duration: 500.ms);
-  }
-
-  Widget _buildSessionCount(TimerState state) {
+  Widget _buildSessionCount(TimerState state, {bool isCompact = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 12 : 16,
+        vertical: isCompact ? 6 : 8,
+      ),
       decoration: AppTheme.glassmorphismDecoration,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -471,20 +724,19 @@ class _TimerPageViewState extends State<TimerPageView>
           Icon(
             Icons.check_circle_outline_rounded,
             color: AppTheme.neonMint,
-            size: 20,
+            size: isCompact ? 16 : 18,
           ),
-          const Gap(8),
+          const Gap(6),
           Text(
             '${state.sessionCount} Oturum',
-            style: AppTheme.textTheme.bodyMedium?.copyWith(
+            style: AppTheme.textTheme.bodySmall?.copyWith(
               color: AppTheme.textSecondary,
+              fontSize: isCompact ? 11 : 12,
             ),
           ),
         ],
       ),
-    ).animate()
-      .fadeIn(duration: 600.ms, delay: 400.ms)
-      .slideY(begin: 0.2, duration: 600.ms, delay: 400.ms);
+    );
   }
 
   String _getStatusText(TimerStatus status) {
@@ -500,7 +752,7 @@ class _TimerPageViewState extends State<TimerPageView>
     }
   }
 
-  Widget _buildGamificationCard(BuildContext context) {
+  Widget _buildGamificationCard(BuildContext context, {bool isCompact = false}) {
     final gamificationService = sl<GamificationService>();
     final level = gamificationService.currentLevel;
     final xp = gamificationService.currentXP;
@@ -509,68 +761,79 @@ class _TimerPageViewState extends State<TimerPageView>
     final streak = gamificationService.currentStreak;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(isCompact ? 8 : 12),
       decoration: AppTheme.glassmorphismDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Seviye $level - $title',
-                    style: AppTheme.textTheme.titleMedium?.copyWith(
-                      color: AppTheme.neonMint,
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Seviye $level - $title',
+                      style: AppTheme.textTheme.titleSmall?.copyWith(
+                        color: AppTheme.neonMint,
+                        fontSize: isCompact ? 12 : 14,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const Gap(4),
-                  Text(
-                    '$xp XP • 🔥 $streak gün serisi',
-                    style: AppTheme.textTheme.bodySmall,
-                  ),
-                ],
+                    const Gap(2),
+                    Text(
+                      '$xp XP • 🔥 $streak gün',
+                      style: AppTheme.textTheme.bodySmall?.copyWith(
+                        fontSize: isCompact ? 10 : 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.all(isCompact ? 6 : 8),
                 decoration: BoxDecoration(
                   color: AppTheme.neonMint.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Lv.$level',
-                  style: AppTheme.textTheme.titleLarge?.copyWith(
+                  style: AppTheme.textTheme.titleMedium?.copyWith(
                     color: AppTheme.neonMint,
+                    fontSize: isCompact ? 14 : 18,
                   ),
                 ),
               ),
             ],
           ),
-          const Gap(12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: AppTheme.surface,
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.neonMint),
+          if (!isCompact) ...[
+            const Gap(8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: AppTheme.surface,
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.neonMint),
+              ),
             ),
-          ),
-          const Gap(4),
-          Text(
-            'Seviye ${level + 1} için %${(progress * 100).toInt()}',
-            style: AppTheme.textTheme.bodySmall,
-          ),
+            const Gap(2),
+            Text(
+              'Seviye ${level + 1} için %${(progress * 100).toInt()}',
+              style: AppTheme.textTheme.bodySmall?.copyWith(fontSize: 10),
+            ),
+          ],
         ],
       ),
-    ).animate()
-      .fadeIn(duration: 500.ms, delay: 100.ms)
-      .slideY(begin: -0.2, duration: 500.ms, delay: 100.ms);
+    );
   }
 
-  Widget _buildHeatmapCard(BuildContext context) {
+  Widget _buildHeatmapCard(BuildContext context, {bool isCompact = false}) {
     final storageService = sl<StorageService>();
     final purchaseManager = sl<PurchaseManager>();
     final timestamps = storageService.getSessionTimestamps();
@@ -591,95 +854,100 @@ class _TimerPageViewState extends State<TimerPageView>
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(isCompact ? 8 : 12),
       decoration: AppTheme.glassmorphismDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Aktivite Haritası',
-                style: AppTheme.textTheme.titleMedium?.copyWith(
+                'Aktivite',
+                style: AppTheme.textTheme.titleSmall?.copyWith(
                   color: AppTheme.textPrimary,
+                  fontSize: isCompact ? 12 : 14,
                 ),
               ),
               if (!purchaseManager.isPremium)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppTheme.electricPurple.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     '7 Gün',
                     style: AppTheme.textTheme.labelSmall?.copyWith(
                       color: AppTheme.electricPurple,
+                      fontSize: isCompact ? 8 : 10,
                     ),
                   ),
                 )
               else
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppTheme.neonMint.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     'Tam Yıl',
                     style: AppTheme.textTheme.labelSmall?.copyWith(
                       color: AppTheme.neonMint,
+                      fontSize: isCompact ? 8 : 10,
                     ),
                   ),
                 ),
             ],
           ),
-          const Gap(12),
-          if (heatmapData.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  'Henüz aktivite yok. Oturumları tamamlayarak haritanızı görün!',
-                  style: AppTheme.textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          else
-            _buildCustomHeatmap(heatmapData),
-          if (!purchaseManager.isPremium)
-            Padding(
-              padding: const EdgeInsets.only(top: 8.0),
-              child: GestureDetector(
-                onTap: () {
-                  _triggerHaptic();
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) => const PaywallWidget(),
-                  );
-                },
-                child: Text(
-                  'Tam Yıl Haritası için Premium\'a Yükselt',
-                  style: AppTheme.textTheme.bodySmall?.copyWith(
-                    color: AppTheme.electricPurple,
-                    decoration: TextDecoration.underline,
+          if (!isCompact) ...[
+            const Gap(8),
+            if (heatmapData.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    'Henüz aktivite yok',
+                    style: AppTheme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              _buildCustomHeatmap(heatmapData, isCompact: isCompact),
+            if (!purchaseManager.isPremium)
+              Padding(
+                padding: const EdgeInsets.only(top: 4.0),
+                child: GestureDetector(
+                  onTap: () {
+                    _triggerHaptic();
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const PaywallWidget(),
+                    );
+                  },
+                  child: Text(
+                    'Premium\'a Yükselt',
+                    style: AppTheme.textTheme.bodySmall?.copyWith(
+                      color: AppTheme.electricPurple,
+                      decoration: TextDecoration.underline,
+                      fontSize: 9,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            ),
+          ],
         ],
       ),
-    ).animate()
-      .fadeIn(duration: 500.ms, delay: 200.ms)
-      .slideY(begin: -0.2, duration: 500.ms, delay: 200.ms);
+    );
   }
 
-  Widget _buildCustomHeatmap(Map<DateTime, int> heatmapData) {
+  Widget _buildCustomHeatmap(Map<DateTime, int> heatmapData, {bool isCompact = false}) {
     // Simple custom heatmap implementation
     // TODO: Replace with flutter_heatmap_calendar after running flutter pub get
     final now = DateTime.now();
@@ -703,22 +971,26 @@ class _TimerPageViewState extends State<TimerPageView>
         color = AppTheme.neonMint;
       }
       
+      final boxSize = isCompact ? 24.0 : 28.0;
       dayWidgets.add(
         Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: boxSize,
+              height: boxSize,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              _getDayAbbreviation(date.weekday),
-              style: AppTheme.textTheme.labelSmall,
-            ),
+            if (!isCompact) ...[
+              const SizedBox(height: 3),
+              Text(
+                _getDayAbbreviation(date.weekday),
+                style: AppTheme.textTheme.labelSmall?.copyWith(fontSize: 9),
+              ),
+            ],
           ],
         ),
       );

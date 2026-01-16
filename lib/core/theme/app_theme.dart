@@ -1,60 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Legendary UI/UX Theme for FocusFlow
-/// Deep Dark Blue/Charcoal Background with Neon Mint accents
+/// Minimalist Student-Friendly Theme for FocusFlow
+/// Matte Dark Background with Soft Pastel accents
 class AppTheme {
-  // Color Palette
-  static const Color backgroundDark = Color(0xFF0F172A); // Deep Dark Blue/Charcoal
-  static const Color backgroundDarker = Color(0xFF0A0E1A);
-  static const Color surface = Color(0xFF1E293B);
-  static const Color surfaceLight = Color(0xFF334155);
+  // Color Palette - Matte Dark (Easy on the eyes)
+  static const Color backgroundDark = Color(0xFF1E1E24); // Soft deep charcoal
+  static const Color backgroundDarker = Color(0xFF16161A);
+  static const Color surface = Color(0xFF2A2A32);
+  static const Color surfaceLight = Color(0xFF3A3A42);
   
-  // Accent Colors
-  static const Color neonMint = Color(0xFF00FFC2);
-  static const Color electricPurple = Color(0xFF8B5CF6);
-  static const Color accentBlue = Color(0xFF3B82F6);
+  // Accent Colors - Soft Pastels (Not harsh neons)
+  static const Color softMint = Color(0xFF7FDBCA); // Soft Mint for Work
+  static const Color softCoral = Color(0xFFFF9A8B); // Soft Coral for Break
+  static const Color accentBlue = Color(0xFF6B9BD1);
   
-  // Text Colors
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textTertiary = Color(0xFF64748B);
+  // Legacy support (keeping for compatibility)
+  static const Color neonMint = softMint;
+  static const Color electricPurple = softCoral;
+  
+  // Text Colors - High legibility but not blinding
+  static const Color textPrimary = Color(0xFFEAEAEA); // Soft white
+  static const Color textSecondary = Color(0xFFB0B0B0);
+  static const Color textTertiary = Color(0xFF808080);
   
   // Status Colors
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
   
-  // Work/Break Colors
-  static const Color workColor = neonMint;
-  static const Color breakColor = electricPurple;
+  // Work/Break Colors - Soft Pastels
+  static const Color workColor = softMint;
+  static const Color breakColor = softCoral;
   
-  // Glow Effects
+  // Glow Effects - Subtle (not harsh)
   static List<BoxShadow> get neonMintGlow => [
     BoxShadow(
-      color: neonMint.withOpacity(0.5),
-      blurRadius: 20,
-      spreadRadius: 2,
+      color: softMint.withOpacity(0.3),
+      blurRadius: 15,
+      spreadRadius: 1,
     ),
     BoxShadow(
-      color: neonMint.withOpacity(0.3),
-      blurRadius: 40,
-      spreadRadius: 4,
+      color: softMint.withOpacity(0.2),
+      blurRadius: 30,
+      spreadRadius: 2,
     ),
   ];
   
   static List<BoxShadow> get electricPurpleGlow => [
     BoxShadow(
-      color: electricPurple.withOpacity(0.5),
-      blurRadius: 20,
-      spreadRadius: 2,
+      color: softCoral.withOpacity(0.3),
+      blurRadius: 15,
+      spreadRadius: 1,
     ),
     BoxShadow(
-      color: electricPurple.withOpacity(0.3),
-      blurRadius: 40,
-      spreadRadius: 4,
+      color: softCoral.withOpacity(0.2),
+      blurRadius: 30,
+      spreadRadius: 2,
     ),
   ];
+  
+  // Legacy support
+  static List<BoxShadow> get softMintGlow => neonMintGlow;
+  static List<BoxShadow> get softCoralGlow => electricPurpleGlow;
   
   // Typography
   static TextTheme get textTheme => TextTheme(
@@ -216,8 +224,8 @@ class AppTheme {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      neonMint,
-      neonMint.withOpacity(0.7),
+      softMint,
+      softMint.withOpacity(0.8),
     ],
   );
   
@@ -225,10 +233,14 @@ class AppTheme {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      electricPurple,
-      electricPurple.withOpacity(0.7),
+      softCoral,
+      softCoral.withOpacity(0.8),
     ],
   );
+  
+  // Soft gradients
+  static LinearGradient get softMintGradient => neonMintGradient;
+  static LinearGradient get softCoralGradient => electricPurpleGradient;
   
   // Glassmorphism Helper
   static BoxDecoration get glassmorphismDecoration => BoxDecoration(

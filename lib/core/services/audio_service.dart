@@ -10,6 +10,7 @@ class AudioService {
 
   bool _isSoundEnabled = true;
   String? _currentAmbientSound;
+  double _ambientVolume = 1.0; // 0.0 to 1.0
 
   // Ücretsiz ambient sound URL'leri
   // Not: Bu URL'ler örnek URL'lerdir. Production'da kendi CDN'inizi veya lisanslı ses kütüphanenizi kullanın.
@@ -56,6 +57,7 @@ class AudioService {
     
     try {
       await _ambientPlayer.setReleaseMode(ReleaseMode.loop);
+      await _ambientPlayer.setVolume(_ambientVolume); // Set volume
       
       // Önce local asset'ten dene (eğer .mp3 uzantısı varsa)
       if (soundFileName.endsWith('.mp3')) {
@@ -85,6 +87,15 @@ class AudioService {
       debugPrint('AudioService: Failed to play ambient sound: $e');
     }
   }
+
+  /// Set ambient sound volume (0.0 to 1.0)
+  Future<void> setVolume(double volume) async {
+    _ambientVolume = volume.clamp(0.0, 1.0);
+    await _ambientPlayer.setVolume(_ambientVolume);
+  }
+
+  /// Get current ambient volume
+  double get volume => _ambientVolume;
 
   /// Ses dosyasını internetten indir ve cache'le
   Future<String?> _downloadAndCacheSound(String soundName, String url) async {

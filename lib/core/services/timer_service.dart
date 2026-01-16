@@ -51,14 +51,16 @@ class TimerService {
         );
       } on MissingPluginException {
         // Plugin henüz register edilmemiş, sessizce devam et
-        debugPrint('TimerService: HomeWidget plugin not available yet');
+        // Log yok - production'da gereksiz
       } catch (e) {
-        // Diğer hatalar için log
-        debugPrint('TimerService: Failed to update widget: $e');
+        // Diğer hatalar için sadece debug modda log
+        if (kDebugMode) {
+          debugPrint('TimerService: Failed to update widget: $e');
+        }
       }
     } catch (e) {
-      // Widget might not be configured, ignore
-      debugPrint('TimerService: Failed to update widget: $e');
+      // Widget might not be configured, ignore silently
+      // Log yok - production'da gereksiz
     }
   }
 
