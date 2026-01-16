@@ -18,24 +18,24 @@ class PaywallWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            '🚀 Unlock Premium',
+            '🚀 Premium\'u Aç',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
-          _buildFeatureRow(Icons.bar_chart, 'Advanced Statistics & Charts'),
-          _buildFeatureRow(Icons.music_note, 'Focus Sounds & White Noise'),
-          _buildFeatureRow(Icons.timer, 'Customizable Durations'),
-          _buildFeatureRow(Icons.dark_mode, 'AMOLED Dark Mode'),
+          _buildFeatureRow(Icons.bar_chart, 'Gelişmiş İstatistikler & Grafikler'),
+          _buildFeatureRow(Icons.music_note, 'Odaklanma Sesleri & Beyaz Gürültü'),
+          _buildFeatureRow(Icons.timer, 'Özelleştirilebilir Süreler'),
+          _buildFeatureRow(Icons.dark_mode, 'AMOLED Karanlık Mod'),
           const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
-                child: _buildPlanCard('Monthly', '\$4.99/mo', false),
+                child: _buildPlanCard('Aylık', '₺99/ay', false),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildPlanCard('Annual', '\$39.99/yr', true),
+                child: _buildPlanCard('Yıllık', '₺799/yıl', true),
               ),
             ],
           ),
@@ -47,7 +47,7 @@ class PaywallWidget extends StatelessWidget {
               if (success && context.mounted) {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Welcome to Premium!')),
+                  const SnackBar(content: Text('Premium\'a Hoş Geldiniz!')),
                 );
               }
             },
@@ -59,12 +59,12 @@ class PaywallWidget extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('Subscribe Now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            child: const Text('Şimdi Abone Ol', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Restore Purchases'),
+            child: const Text('Satın Alımları Geri Yükle'),
           ),
         ],
       ),
@@ -105,7 +105,7 @@ class PaywallWidget extends StatelessWidget {
                 color: Colors.deepPurple,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: const Text('BEST VALUE', style: TextStyle(color: Colors.white, fontSize: 10)),
+              child: const Text('EN İYİ FİYAT', style: TextStyle(color: Colors.white, fontSize: 10)),
             ),
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),

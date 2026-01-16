@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'injection_container.dart' as di;
 import 'core/theme/theme_cubit.dart';
+import 'core/theme/app_theme.dart';
 import 'features/timer/presentation/pages/timer_page.dart';
 
 void main() async {
@@ -31,25 +32,9 @@ class FocusFlowApp extends StatelessWidget {
           return MaterialApp(
             title: 'FocusFlow',
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: Colors.deepPurple,
-                brightness: Brightness.light,
-              ),
-              textTheme: const TextTheme(
-                displayLarge: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.bold, fontSize: 48),
-              ),
-            ),
-            darkTheme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: Colors.deepPurple,
-                brightness: Brightness.dark,
-              ),
-              scaffoldBackgroundColor: Colors.black, // AMOLED Mode
-            ),
-            themeMode: themeMode,
+            theme: AppTheme.darkTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeMode, // ThemeCubit'ten gelen değeri kullan
             home: const TimerPage(),
           );
         },

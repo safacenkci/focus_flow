@@ -4,7 +4,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/audio_service.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/services/sensor_service.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/services/audio_service.dart' as audio;
 import '../../../../injection_container.dart';
 import '../../../premium/data/purchase_manager.dart';
 import '../../../premium/presentation/widgets/paywall_widget.dart';
@@ -20,6 +22,8 @@ class _SettingsPageState extends State<SettingsPage> {
   late int _workDuration;
   late int _breakDuration;
   bool _soundEnabled = true;
+  bool _flipToFocusEnabled = false;
+  bool _sensorsAvailable = false;
 
   @override
   void initState() {
@@ -27,7 +31,17 @@ class _SettingsPageState extends State<SettingsPage> {
     final storage = sl<StorageService>();
     _workDuration = storage.workDuration;
     _breakDuration = storage.breakDuration;
-    // Assume sound enabled by default or add persistence for it too
+    _flipToFocusEnabled = storage.flipToFocusEnabled;
+    // Check sensor availability
+    _checkSensorAvailability();
+  }
+
+  Future<void> _checkSensorAvailability() async {
+    final sensorService = SensorService();
+    final available = await sensorService.isAvailable();
+    setState(() {
+      _sensorsAvailable = available;
+    });
   }
 
   void _showPaywall() {
@@ -45,15 +59,15 @@ class _SettingsPageState extends State<SettingsPage> {
     final isDark = context.watch<ThemeCubit>().state == ThemeMode.dark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Ayarlar')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // --- Timer Settings ---
-          const Text('Timer Duration', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+          const Text('Zamanlayıcı Süresi', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
           const SizedBox(height: 10),
           _buildDurationTile(
-            title: 'Work Duration',
+            title: 'Çalışma Süresi',
             value: _workDuration,
             min: 15,
             max: 60,
@@ -64,7 +78,7 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
           _buildDurationTile(
-            title: 'Break Duration',
+            title: 'Mola Süresi',
             value: _breakDuration,
             min: 5,
             max: 20,
@@ -78,9 +92,9 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(height: 30),
 
           // --- Sound Settings ---
-          const Text('Sound & Ambiance', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+          const Text('Ses & Ortam', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
           SwitchListTile(
-            title: const Text('Enable Sounds'),
+            title: const Text('Sesleri Etkinleştir'),
             value: _soundEnabled,
             onChanged: (val) {
               setState(() => _soundEnabled = val);
@@ -89,8 +103,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           if (_soundEnabled)
             ListTile(
-              title: const Text('Ambient Sound (Loop)'),
-              subtitle: Text(isPremium ? 'Select sound' : 'Premium Only'),
+              title: const Text('Ortam Sesi (Döngü)'),
+              subtitle: Text(isPremium ? 'Ses seç' : 'Premium Gerekli'),
               trailing: isPremium 
                   ? const Icon(Icons.arrow_forward_ios, size: 16) 
                   : const Icon(Icons.lock, size: 16),
@@ -105,11 +119,36 @@ class _SettingsPageState extends State<SettingsPage> {
 
           const Divider(height: 30),
 
-          // --- Appearance ---
-          const Text('Appearance', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+          // --- Advanced Features (Premium) ---
+          const Text('Gelişmiş Özellikler', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
           SwitchListTile(
-            title: const Text('Dark Mode'),
-            subtitle: const Text('True Black for OLED displays'),
+            title: const Text('Çevirerek Başlat'),
+            subtitle: Text(
+              _sensorsAvailable 
+                  ? 'Telefon yüzü aşağı çevrildiğinde zamanlayıcıyı başlat'
+                  : 'Sensörler mevcut değil (emülatörde çalışmayabilir)',
+            ),
+            value: _flipToFocusEnabled,
+            onChanged: (val) {
+              if (!isPremium) {
+                _showPaywall();
+                return;
+              }
+              setState(() => _flipToFocusEnabled = val);
+              sl<StorageService>().setFlipToFocusEnabled(val);
+            },
+            secondary: isPremium 
+                ? const Icon(Icons.flip_camera_android)
+                : const Icon(Icons.lock),
+          ),
+
+          const Divider(height: 30),
+
+          // --- Appearance ---
+          const Text('Görünüm', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+          SwitchListTile(
+            title: const Text('Karanlık Mod'),
+            subtitle: const Text('OLED ekranlar için gerçek siyah'),
             value: isDark,
             onChanged: (val) {
               context.read<ThemeCubit>().toggleTheme(val);
@@ -119,27 +158,27 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(height: 30),
           
           // --- Legal & About ---
-           const Text('About', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+           const Text('Hakkında', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
            ListTile(
              leading: const Icon(Icons.restore),
-             title: const Text('Restore Purchases'),
+             title: const Text('Satın Alımları Geri Yükle'),
              onTap: () async {
                final success = await sl<PurchaseManager>().restorePurchases();
                if (success && mounted) {
                  ScaffoldMessenger.of(context).showSnackBar(
-                   const SnackBar(content: Text('Purchases restored successfully')),
+                   const SnackBar(content: Text('Satın alımlar başarıyla geri yüklendi')),
                  );
                }
              },
            ),
            ListTile(
              leading: const Icon(Icons.privacy_tip),
-             title: const Text('Privacy Policy'),
+             title: const Text('Gizlilik Politikası'),
              onTap: _launchPrivacyPolicy,
            ),
            ListTile(
              leading: const Icon(Icons.info),
-             title: const Text('About App'),
+             title: const Text('Uygulama Hakkında'),
              onTap: _showAboutDialog,
            ),
         ],
@@ -152,7 +191,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!await launchUrl(url)) {
       if (mounted) {
          ScaffoldMessenger.of(context).showSnackBar(
-           const SnackBar(content: Text('Could not launch privacy policy')),
+           const SnackBar(content: Text('Gizlilik politikası açılamadı')),
          );
       }
     }
@@ -165,19 +204,19 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('About FocusFlow'),
+        title: const Text('FocusFlow Hakkında'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Version: ${packageInfo.version}'),
-            Text('Build Number: ${packageInfo.buildNumber}'),
+            Text('Sürüm: ${packageInfo.version}'),
+            Text('Yapı Numarası: ${packageInfo.buildNumber}'),
             const SizedBox(height: 10),
-            const Text('© 2024 Your Company Name'),
+            const Text('© 2024 FocusFlow'),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam')),
         ],
       ),
     );
@@ -209,13 +248,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 min: min,
                 max: max,
                 divisions: (max - min).toInt(),
-                label: '$value min',
+                label: '$value dk',
                 onChanged: isLocked ? null : onChanged, // Disabled if locked
               ),
             ),
             SizedBox(
               width: 50,
-              child: Text('$value m', textAlign: TextAlign.end),
+              child: Text('$value dk', textAlign: TextAlign.end),
             ),
           ],
         ),
@@ -225,7 +264,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: GestureDetector(
               onTap: _showPaywall,
               child: const Text(
-                'Upgrade to adjust duration',
+                'Süreyi ayarlamak için yükselt',
                 style: TextStyle(color: Colors.deepPurple, fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ),
@@ -238,12 +277,14 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Choose Ambience'),
+        title: const Text('Ortam Seç'),
         children: [
-          _ambientOption(ctx, 'None', null),
-          _ambientOption(ctx, 'Rain', 'rain.mp3'),
-          _ambientOption(ctx, 'Coffee Shop', 'coffee.mp3'),
-          _ambientOption(ctx, 'White Noise', 'whitenoise.mp3'),
+          _ambientOption(ctx, 'Yok', null),
+          _ambientOption(ctx, 'Yağmur', 'rain'),
+          _ambientOption(ctx, 'Kahve Dükkanı', 'coffee'),
+          _ambientOption(ctx, 'Beyaz Gürültü', 'whitenoise'),
+          _ambientOption(ctx, 'Orman', 'forest'),
+          _ambientOption(ctx, 'Okyanus', 'ocean'),
         ],
       ),
     );

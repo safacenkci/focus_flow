@@ -44,8 +44,8 @@ class NotificationService {
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       'timer_channel_id',
-      'Timer Notifications',
-      channelDescription: 'Notifications for Pomodoro Timer',
+      'Zamanlayıcı Bildirimleri',
+      channelDescription: 'Pomodoro Zamanlayıcı Bildirimleri',
       importance: Importance.max,
       priority: Priority.high,
       ticker: 'ticker',

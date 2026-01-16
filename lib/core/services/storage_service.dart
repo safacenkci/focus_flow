@@ -99,4 +99,99 @@ class StorageService {
     final box = Hive.box(sessionBoxName);
     return box.get('history', defaultValue: {});
   }
+
+  // --- Gamification ---
+  int get currentXP {
+    final box = Hive.box(settingsBoxName);
+    return box.get('currentXP', defaultValue: 0);
+  }
+
+  Future<void> setCurrentXP(int xp) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('currentXP', xp);
+  }
+
+  int get currentLevel {
+    final box = Hive.box(settingsBoxName);
+    return box.get('currentLevel', defaultValue: 1);
+  }
+
+  Future<void> setCurrentLevel(int level) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('currentLevel', level);
+  }
+
+  int get currentStreak {
+    final box = Hive.box(settingsBoxName);
+    return box.get('currentStreak', defaultValue: 0);
+  }
+
+  Future<void> setCurrentStreak(int streak) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('currentStreak', streak);
+  }
+
+  DateTime? get lastSessionDate {
+    final box = Hive.box(settingsBoxName);
+    final String? val = box.get('lastSessionDate');
+    return val != null ? DateTime.parse(val) : null;
+  }
+
+  Future<void> setLastSessionDate(DateTime date) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('lastSessionDate', date.toIso8601String());
+  }
+
+  int get longestStreak {
+    final box = Hive.box(settingsBoxName);
+    return box.get('longestStreak', defaultValue: 0);
+  }
+
+  Future<void> updateLongestStreak(int streak) async {
+    final box = Hive.box(settingsBoxName);
+    final current = longestStreak;
+    if (streak > current) {
+      await box.put('longestStreak', streak);
+    }
+  }
+
+  List<Map<String, dynamic>> getHistoricalStreaks() {
+    final box = Hive.box(settingsBoxName);
+    final List<dynamic>? data = box.get('historicalStreaks');
+    if (data == null) return [];
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> saveHistoricalStreak(Map<String, dynamic> streakData) async {
+    final box = Hive.box(settingsBoxName);
+    final List<dynamic> streaks = box.get('historicalStreaks', defaultValue: <dynamic>[]);
+    streaks.add(streakData);
+    await box.put('historicalStreaks', streaks);
+  }
+
+  // --- Heatmap Data ---
+  Future<void> saveSessionTimestamp(DateTime timestamp) async {
+    final box = Hive.box(sessionBoxName);
+    final List<dynamic> timestamps = box.get('sessionTimestamps', defaultValue: <dynamic>[]);
+    timestamps.add(timestamp.toIso8601String());
+    await box.put('sessionTimestamps', timestamps);
+  }
+
+  List<DateTime> getSessionTimestamps() {
+    final box = Hive.box(sessionBoxName);
+    final List<dynamic>? timestamps = box.get('sessionTimestamps');
+    if (timestamps == null) return [];
+    return timestamps.map((e) => DateTime.parse(e as String)).toList();
+  }
+
+  // --- Flip to Focus Setting ---
+  bool get flipToFocusEnabled {
+    final box = Hive.box(settingsBoxName);
+    return box.get('flipToFocusEnabled', defaultValue: false);
+  }
+
+  Future<void> setFlipToFocusEnabled(bool enabled) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('flipToFocusEnabled', enabled);
+  }
 }

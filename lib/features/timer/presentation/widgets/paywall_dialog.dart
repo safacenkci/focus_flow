@@ -8,32 +8,32 @@ class PaywallDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('🌟 Upgrade to Premium'),
+      title: const Text('🌟 Premium\'a Yükselt'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: const [
           ListTile(
             leading: Icon(Icons.bar_chart, color: Colors.purple),
-            title: Text('Advanced Statistics'),
+            title: Text('Gelişmiş İstatistikler'),
           ),
           ListTile(
             leading: Icon(Icons.tune, color: Colors.purple),
-            title: Text('Custom Durations'),
+            title: Text('Özelleştirilebilir Süreler'),
           ),
           ListTile(
             leading: Icon(Icons.music_note, color: Colors.purple),
-            title: Text('Focus Sounds'),
+            title: Text('Odaklanma Sesleri'),
           ),
           ListTile(
             leading: Icon(Icons.dark_mode, color: Colors.purple),
-            title: Text('AMOLED Dark Mode'),
+            title: Text('AMOLED Karanlık Mod'),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const Text('İptal'),
         ),
         ElevatedButton(
           onPressed: () async {
@@ -42,11 +42,11 @@ class PaywallDialog extends StatelessWidget {
             if (success) {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Welcome to Premium!')),
+                const SnackBar(content: Text('Premium\'a Hoş Geldiniz!')),
               );
             }
           },
-          child: const Text('Go Premium'),
+          child: const Text('Premium\'a Geç'),
         ),
       ],
     );

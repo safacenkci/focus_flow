@@ -3,6 +3,8 @@ import 'core/services/audio_service.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/timer_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/gamification_service.dart';
+import 'core/services/sensor_service.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/premium/data/purchase_manager.dart';
 import 'features/timer/presentation/bloc/timer_bloc.dart';
@@ -28,6 +30,13 @@ Future<void> init() async {
     () => PurchaseManager(sl()),
   );
 
+  // --- Phase 5: Advanced Features ---
+  sl.registerLazySingleton<GamificationService>(
+    () => GamificationService(sl(), sl()),
+  );
+  
+  sl.registerLazySingleton<SensorService>(() => SensorService());
+
   // --- Theme ---
   sl.registerFactory(() => ThemeCubit(sl()));
 
@@ -40,6 +49,7 @@ Future<void> init() async {
       audioService: sl(),
       timerService: sl(),
       notificationService: sl(),
+      sensorService: sl(),
     ),
   );
 }

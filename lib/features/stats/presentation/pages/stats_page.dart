@@ -12,13 +12,13 @@ class StatsPage extends StatelessWidget {
     final data = _processHistory(history);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Statistics')),
+      appBar: AppBar(title: const Text('İstatistikler')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             const Text(
-              'Weekly Focus Sessions',
+              'Haftalık Odaklanma Oturumları',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 30),
@@ -96,12 +96,12 @@ class StatsPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildStatItem(
-                      'Total Sessions',
+                      'Toplam Oturum',
                       sl<StorageService>().totalSessions.toString(),
                       Icons.check_circle_outline,
                     ),
                     _buildStatItem(
-                      'This Week',
+                      'Bu Hafta',
                       data.values.fold(0, (sum, item) => sum + item).toString(),
                       Icons.calendar_today,
                     ),

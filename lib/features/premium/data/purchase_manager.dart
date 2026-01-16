@@ -2,13 +2,22 @@ import '../../../core/services/storage_service.dart';
 
 class PurchaseManager {
   final StorageService _storage;
+  
+  // Demo Mode: Set to true for UI testing without actual billing
+  static const bool isDemoMode = true;
 
   PurchaseManager(this._storage);
 
-  bool get isPremium => _storage.isPremium;
+  bool get isPremium => isDemoMode ? true : _storage.isPremium;
 
   /// Mocks a purchase flow. In a real app, integrate `in_app_purchase` stream here.
   Future<bool> buyPremium() async {
+    if (isDemoMode) {
+      // Instant success in demo mode for UI testing
+      await _storage.setPremium(true);
+      return true;
+    }
+    
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
     

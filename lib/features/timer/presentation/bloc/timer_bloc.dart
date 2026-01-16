@@ -6,6 +6,9 @@ import '../../../../core/services/audio_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/services/timer_service.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/gamification_service.dart';
+import '../../../../core/services/sensor_service.dart';
+import '../../../../injection_container.dart';
 import '../../../premium/data/purchase_manager.dart';
 
 // --- Events ---
@@ -95,8 +98,10 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
   final AudioService audioService;
   final TimerService timerService; // Injected
   final NotificationService notificationService; // Injected
+  final SensorService sensorService; // Injected
 
   StreamSubscription<int>? _tickerSubscription;
+  bool _flipToFocusEnabled = false;
 
   TimerBloc({
     required this.storageService,
@@ -104,6 +109,7 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
     required this.audioService,
     required this.timerService,
     required this.notificationService,
+    required this.sensorService,
   }) : super(TimerState.initial(storageService)) {
     on<TimerStarted>(_onStarted);
     on<TimerPaused>(_onPaused);
@@ -111,11 +117,32 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
     on<_TimerTicked>(_onTicked);
     on<TimerTypeChanged>(_onTypeChanged);
     on<TimerResumedApp>(_onResumedApp);
+    
+    // Flip-to-Focus özelliğini başlat
+    _initFlipToFocus();
+  }
+
+  Future<void> _initFlipToFocus() async {
+    _flipToFocusEnabled = storageService.flipToFocusEnabled;
+    
+    if (_flipToFocusEnabled && purchaseManager.isPremium) {
+      await sensorService.startFlipDetection((isFaceDown) {
+        // Telefon yüzü aşağı çevrildiğinde ve timer çalışmıyorsa başlat
+        if (isFaceDown && state.status != TimerStatus.running) {
+          add(TimerStarted());
+        }
+        // Telefon kaldırıldığında ve timer çalışıyorsa duraklat
+        else if (!isFaceDown && state.status == TimerStatus.running) {
+          add(TimerPaused());
+        }
+      });
+    }
   }
 
   @override
   Future<void> close() {
     _tickerSubscription?.cancel();
+    sensorService.stopFlipDetection();
     return super.close();
   }
 
@@ -223,6 +250,14 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
     // If work session finished, increment count
     if (state.isWorkTime) {
       storageService.incrementSession();
+      
+      // Phase 5: Gamification - Award XP and update streak
+      final gamificationService = sl<GamificationService>();
+      gamificationService.awardSessionXP();
+      gamificationService.updateStreak();
+      
+      // Save session timestamp for heatmap
+      storageService.saveSessionTimestamp(DateTime.now());
       
       // Check for In-App Review (e.g., every 3rd session or specifically the 3rd)
       final sessionCount = storageService.totalSessions;
