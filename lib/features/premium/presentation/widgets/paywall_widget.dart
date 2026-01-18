@@ -23,8 +23,10 @@ class PaywallWidget extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
-          _buildFeatureRow(Icons.bar_chart, 'Gelişmiş İstatistikler & Grafikler'),
-          _buildFeatureRow(Icons.music_note, 'Odaklanma Sesleri & Beyaz Gürültü'),
+          _buildFeatureRow(
+              Icons.bar_chart, 'Gelişmiş İstatistikler & Grafikler'),
+          _buildFeatureRow(
+              Icons.music_note, 'Odaklanma Sesleri & Beyaz Gürültü'),
           _buildFeatureRow(Icons.timer, 'Özelleştirilebilir Süreler'),
           _buildFeatureRow(Icons.dark_mode, 'AMOLED Karanlık Mod'),
           const SizedBox(height: 24),
@@ -59,7 +61,8 @@ class PaywallWidget extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('Şimdi Abone Ol', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            child: const Text('Şimdi Abone Ol',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -93,7 +96,7 @@ class PaywallWidget extends StatelessWidget {
           width: 2,
         ),
         borderRadius: BorderRadius.circular(12),
-        color: recommended ? Colors.deepPurple.withOpacity(0.05) : null,
+        color: recommended ? Colors.deepPurple.withValues(alpha: 0.05) : null,
       ),
       child: Column(
         children: [
@@ -105,11 +108,14 @@ class PaywallWidget extends StatelessWidget {
                 color: Colors.deepPurple,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: const Text('EN İYİ FİYAT', style: TextStyle(color: Colors.white, fontSize: 10)),
+              child: const Text('EN İYİ FİYAT',
+                  style: TextStyle(color: Colors.white, fontSize: 10)),
             ),
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text(price, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(price,
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         ],
       ),
     );

@@ -9,7 +9,7 @@ class PaywallDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('🌟 Premium\'a Yükselt'),
-      content: Column(
+      content: const Column(
         mainAxisSize: MainAxisSize.min,
         children: const [
           ListTile(
@@ -40,10 +40,12 @@ class PaywallDialog extends StatelessWidget {
             final manager = sl<PurchaseManager>();
             final success = await manager.buyPremium();
             if (success) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Premium\'a Hoş Geldiniz!')),
-              );
+              if (context.mounted) {
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Premium\'a Hoş Geldiniz!')),
+                );
+              }
             }
           },
           child: const Text('Premium\'a Geç'),

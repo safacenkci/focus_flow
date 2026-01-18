@@ -2,16 +2,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'injection_container.dart' as di;
+import 'core/theme/gen_z_theme.dart';
 import 'core/theme/theme_cubit.dart';
-import 'core/theme/app_theme.dart';
-import 'features/timer/presentation/pages/timer_page.dart';
+
+import 'features/splash/presentation/pages/splash_page.dart';
 
 void main() async {
   runZonedGuarded<Future<void>>(() async {
     WidgetsFlutterBinding.ensureInitialized();
-    
+
     await di.init();
-    
+
     runApp(const FocusFlowApp());
   }, (error, stack) {
     // In production, send to Crashlytics
@@ -32,10 +33,10 @@ class FocusFlowApp extends StatelessWidget {
           return MaterialApp(
             title: 'FocusFlow',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.darkTheme,
-            darkTheme: AppTheme.darkTheme,
+            theme: GenZTheme.themeData,
+            darkTheme: GenZTheme.themeData,
             themeMode: themeMode, // ThemeCubit'ten gelen değeri kullan
-            home: const TimerPage(),
+            home: const SplashPage(),
           );
         },
       ),

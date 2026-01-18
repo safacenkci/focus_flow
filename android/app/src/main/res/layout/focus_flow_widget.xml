@@ -1,20 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp"
-    android:background="@android:color/black">
-
-    <TextView
-        android:id="@+id/timer_time"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="00:00"
-        android:textColor="#00FFC2"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_gravity="center_horizontal" />
+    android:background="@drawable/widget_background"
+    android:gravity="center">
 
     <TextView
         android:id="@+id/timer_type"
@@ -22,17 +11,33 @@
         android:layout_height="wrap_content"
         android:text="Hazır"
         android:textColor="#94A3B8"
-        android:textSize="12sp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="4dp" />
+        android:textSize="14sp"
+        android:letterSpacing="0.05"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:id="@+id/timer_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="00:00"
+        android:textColor="#00FFC2"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false" />
 
     <Button
         android:id="@+id/timer_action"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="40dp"
         android:text="Başlat"
-        android:textColor="#0F172A"
+        android:textColor="#1A1A1D"
         android:backgroundTint="#00FFC2"
-        android:layout_marginTop="8dp" />
+        android:stateListAnimator="@null"
+        android:layout_marginTop="12dp"
+        android:padding="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp" />
 
 </LinearLayout>

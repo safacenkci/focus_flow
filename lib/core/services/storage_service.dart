@@ -57,14 +57,17 @@ class StorageService {
     return val != null ? DateTime.parse(val) : null;
   }
 
-  Future<void> saveTimerState({required bool isRunning, required bool isWorkTime}) async {
+  Future<void> saveTimerState(
+      {required bool isRunning, required bool isWorkTime}) async {
     final box = Hive.box(settingsBoxName);
     await box.put('timerIsRunning', isRunning);
     await box.put('timerIsWorkTime', isWorkTime);
   }
 
-  bool get wasTimerRunning => Hive.box(settingsBoxName).get('timerIsRunning', defaultValue: false);
-  bool get wasWorkTime => Hive.box(settingsBoxName).get('timerIsWorkTime', defaultValue: true);
+  bool get wasTimerRunning =>
+      Hive.box(settingsBoxName).get('timerIsRunning', defaultValue: false);
+  bool get wasWorkTime =>
+      Hive.box(settingsBoxName).get('timerIsWorkTime', defaultValue: true);
 
   // --- Sessions ---
   int get totalSessions {
@@ -76,14 +79,14 @@ class StorageService {
     final box = Hive.box(sessionBoxName);
     int current = box.get('totalSessions', defaultValue: 0);
     await box.put('totalSessions', current + 1);
-    
+
     // Save timestamp for charts
     final history = box.get('history', defaultValue: <String, int>{});
     final today = DateTime.now().toIso8601String().split('T')[0];
     history[today] = (history[today] ?? 0) + 1;
     await box.put('history', history);
   }
-  
+
   // --- Theme ---
   bool get isDarkMode {
     final box = Hive.box(settingsBoxName);
@@ -164,7 +167,8 @@ class StorageService {
 
   Future<void> saveHistoricalStreak(Map<String, dynamic> streakData) async {
     final box = Hive.box(settingsBoxName);
-    final List<dynamic> streaks = box.get('historicalStreaks', defaultValue: <dynamic>[]);
+    final List<dynamic> streaks =
+        box.get('historicalStreaks', defaultValue: <dynamic>[]);
     streaks.add(streakData);
     await box.put('historicalStreaks', streaks);
   }
@@ -172,7 +176,8 @@ class StorageService {
   // --- Heatmap Data ---
   Future<void> saveSessionTimestamp(DateTime timestamp) async {
     final box = Hive.box(sessionBoxName);
-    final List<dynamic> timestamps = box.get('sessionTimestamps', defaultValue: <dynamic>[]);
+    final List<dynamic> timestamps =
+        box.get('sessionTimestamps', defaultValue: <dynamic>[]);
     timestamps.add(timestamp.toIso8601String());
     await box.put('sessionTimestamps', timestamps);
   }
@@ -193,5 +198,37 @@ class StorageService {
   Future<void> setFlipToFocusEnabled(bool enabled) async {
     final box = Hive.box(settingsBoxName);
     await box.put('flipToFocusEnabled', enabled);
+  }
+
+  // --- New Settings Features ---
+  bool get vibrationEnabled {
+    final box = Hive.box(settingsBoxName);
+    return box.get('vibrationEnabled', defaultValue: true);
+  }
+
+  Future<void> setVibrationEnabled(bool enabled) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('vibrationEnabled', enabled);
+  }
+
+  bool get notificationsEnabled {
+    final box = Hive.box(settingsBoxName);
+    return box.get('notificationsEnabled', defaultValue: true);
+  }
+
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    final box = Hive.box(settingsBoxName);
+    await box.put('notificationsEnabled', enabled);
+  }
+
+  // --- DANGER ZONE ---
+  Future<void> clearAllData() async {
+    final settingsBox = Hive.box(settingsBoxName);
+    final sessionBox = Hive.box(sessionBoxName);
+
+    await settingsBox.clear();
+    await sessionBox.clear();
+
+    // Re-initialize critical defaults if necessary (or rely on getters' default values)
   }
 }

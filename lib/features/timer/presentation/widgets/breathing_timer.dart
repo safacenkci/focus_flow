@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_theme.dart';
 
 /// Static, distraction-free timer widget with elegant circular progress
@@ -24,11 +23,9 @@ class BreathingTimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = isWorkTime 
-        ? AppTheme.workColor 
-        : AppTheme.breakColor;
-    
-    Widget timerContent = Container(
+    final accentColor = isWorkTime ? AppTheme.workColor : AppTheme.breakColor;
+
+    Widget timerContent = SizedBox(
       width: size,
       height: size,
       child: Stack(
@@ -63,7 +60,7 @@ class BreathingTimer extends StatelessWidget {
               Text(
                 statusText,
                 style: AppTheme.textTheme.labelMedium?.copyWith(
-                  color: accentColor.withOpacity(0.7),
+                  color: accentColor.withValues(alpha: 0.7),
                   letterSpacing: 1,
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
@@ -74,7 +71,7 @@ class BreathingTimer extends StatelessWidget {
         ],
       ),
     );
-    
+
     // Wrap with GestureDetector if onTap is provided
     if (onTap != null) {
       return GestureDetector(
@@ -82,7 +79,7 @@ class BreathingTimer extends StatelessWidget {
         child: timerContent,
       );
     }
-    
+
     return timerContent;
   }
 }
@@ -103,24 +100,24 @@ class _StaticTimerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width - strokeWidth) / 2;
-    
+
     // Background circle - Subtle
     final backgroundPaint = Paint()
-      ..color = AppTheme.surface.withOpacity(0.2)
+      ..color = AppTheme.surface.withValues(alpha: 0.2)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
-    
+
     canvas.drawCircle(center, radius, backgroundPaint);
-    
+
     // Progress arc - Clean, matte
     if (progress > 0) {
       final progressPaint = Paint()
-        ..color = color.withOpacity(0.8) // Matte, not bright
+        ..color = color.withValues(alpha: 0.8) // Matte, not bright
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
-      
+
       final sweepAngle = 2 * math.pi * progress;
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),

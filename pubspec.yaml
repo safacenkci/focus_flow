@@ -59,11 +59,11 @@ flutter_icons:
   image_path: "assets/images/icon.png"
 
 flutter_native_splash:
-  color: "#ffffff"
-  image: "assets/images/logo.png"
+  color: "#9D00FF"
+  # image: "assets/images/logo.png"
   android_12:
-    image: "assets/images/logo.png"
-    color: "#ffffff"
+    # image: "assets/images/logo.png"
+    color: "#9D00FF"
 
 flutter:
   uses-material-design: true

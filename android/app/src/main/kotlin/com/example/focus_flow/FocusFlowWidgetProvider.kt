@@ -5,8 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.widget.RemoteViews
-import dev.fluttercommunity.plus.home_widget.HomeWidgetPlugin
 import com.example.focus_flow.R
 
 class FocusFlowWidgetProvider : AppWidgetProvider() {
@@ -39,9 +39,10 @@ class FocusFlowWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int
     ) {
-        // HomeWidget plugin'den verileri al
+        // HomeWidget plugin'in kullandığı SharedPreferences key'i
+        // home_widget plugin'i "flutter.home_widget" key'ini kullanır
         val prefs = context.getSharedPreferences(
-            HomeWidgetPlugin.getProviderSharedPreferencesKey(context),
+            "flutter.home_widget",
             Context.MODE_PRIVATE
         )
         
