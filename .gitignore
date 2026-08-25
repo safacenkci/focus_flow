@@ -29,3 +29,14 @@
 # Hive
 *.hive
 *.lock
+
+# Secrets & local config  -- NEVER commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
